@@ -5495,7 +5495,8 @@ function quoteFill(d){
 }
 const rwHeadHTML = d => d && d.count ? `${rwStars(d.avg)}<span>${(+d.avg).toFixed(1)} · ${d.count} review${d.count > 1 ? 's' : ''}</span>` : `<span class="rw-none">${rwStars(0)}</span><span>No reviews yet</span>`;
 const rwStars = (v, cls = '') => `<span class="rw-stars ${cls}" role="img" aria-label="${v} out of 5 stars"><span class="rw-s-bg" aria-hidden="true">★★★★★</span><span class="rw-s-fg" aria-hidden="true" style="width:${Math.max(0, Math.min(5, v)) * 20}%">★★★★★</span></span>`;
-const rwDate = s => { const d = new Date(s + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}); };
+let RW_DATES = false;   // admin → Settings → Pages → "Dates on reviews" (reviews.php sends dates:true when On); Off = no date shown, dates stay saved
+const rwDate = s => { if (!RW_DATES) return ''; const d = new Date(s + 'T12:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'}); };
 /* state/city + country (optional) shown after the reviewer's name: "Name · Dubai 🇦🇪"; country is an ISO code → flag only */
 const RW_COUNTRIES = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
 const RW_TOP = ['AE', 'IN', 'PK', 'BD', 'PH', 'EG', 'IR', 'NP', 'LK', 'CN', 'GB'];
@@ -5731,7 +5732,7 @@ async function rwLoad(p, msg){
   const box = $('#reviews'); if (!box) return;
   let d = null;
   const ac = window.AbortController ? new AbortController() : null, stop = ac && setTimeout(() => ac.abort(), 10000);
-  await Promise.all([rwCheckLinks(p.id), (async () => { try { const r = await fetch(`${RW_API}?product=${encodeURIComponent(p.id)}${RW_AR ? '&lang=ar' : ''}`, {cache: 'no-store', signal: ac && ac.signal}); if (r.ok) d = await r.json(); } catch(e) {} })()]);
+  await Promise.all([rwCheckLinks(p.id), (async () => { try { const r = await fetch(`${RW_API}?product=${encodeURIComponent(p.id)}${RW_AR ? '&lang=ar' : ''}`, {cache: 'no-store', signal: ac && ac.signal}); if (r.ok) { d = await r.json(); RW_DATES = !!(d && d.dates); } } catch(e) {} })()]);
   clearTimeout(stop);
   if ($('#reviews') !== box) return;
   if (!d || !Array.isArray(d.reviews)) d = {count: 0, avg: 0, dist: {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}, reviews: []};

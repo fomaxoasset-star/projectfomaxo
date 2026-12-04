@@ -118,13 +118,15 @@ if ($method === 'GET' && isset($_GET['product'])) {
   $list = array_values(array_filter(rv_all(), fn($r) => $r['product'] === $pid && empty($r['hidden'])));
   usort($list, fn($a, $b) => strcmp($b['created'], $a['created']));
   $pub = array_map('rv_public', rv_order_city($list));
-  if (($_GET['lang'] ?? '') !== 'ar') out(rv_stats($list) + ['reviews' => $pub]);
+  /* dates on reviews: admin → Settings → Pages → "Dates on reviews" (off until switched on; the dates stay saved either way) */
+  $dates = false; try { $dates = ($pdo = fomaxo_db()) && fomaxo_setting($pdo, 'review_dates') === '1'; } catch (Throwable $e) {}
+  if (($_GET['lang'] ?? '') !== 'ar') out(rv_stats($list) + ['dates' => $dates, 'reviews' => $pub]);
   /* Arabic site: English reviews and replies also come in Arabic (kept from before, so nothing waits); any not translated yet are done after this answer is sent */
   $texts = []; foreach ($pub as $r) { $texts[] = $r['text']; $texts[] = $r['reply']; }
   $ar = fomaxo_ar_many($texts);
   foreach ($pub as &$r) { if (isset($ar[$r['text']])) $r['text_ar'] = $ar[$r['text']]; if ($r['reply'] !== '' && isset($ar[$r['reply']])) $r['reply_ar'] = $ar[$r['reply']]; }
   unset($r);
-  rv_send_then(rv_stats($list) + ['reviews' => $pub]);
+  rv_send_then(rv_stats($list) + ['dates' => $dates, 'reviews' => $pub]);
   fomaxo_ar_many(array_diff($texts, array_keys($ar)), true, array_column($CATALOG, 'name'));
   exit;
 }
