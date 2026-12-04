@@ -2566,6 +2566,7 @@ if (isset($_GET['settings'])) {
       $show = array_keys((array)($_POST['pg'] ?? []));
       $hide = array_values(array_diff(array_keys(FX_SITE_PAGES), $show));
       fomaxo_setting($pdo, 'hide_pages', json_encode($hide));
+      fomaxo_setting($pdo, 'review_dates', empty($_POST['rv_dates']) ? '0' : '1');   // dates on product page reviews (off until switched on)
       flash(($hide ? 'Hidden: ' . implode(', ', array_map(fn($k) => FX_SITE_PAGES[$k], $hide)) . '. ' : 'All pages are shown. ') . 'It shows on the website within a minute.', true); go(['settings' => 1]);
     }
     if (isset($_POST['cod_save'])) {   // cash on delivery minimum and maximum (AED); maximum empty or 0 = no upper limit
@@ -2628,6 +2629,7 @@ if (isset($_GET['settings'])) {
     . '<form class="card spages" method="post" data-t="6">' . csrf_field() . '<input type="hidden" name="pages_save" value="1">'
     . '<h2>Site pages <small class="muted">Off hides a page from the website</small></h2><div class="pgs" onchange="this.closest(\'form\').submit()">'
     . implode('', array_map(fn($k, $l) => '<label class="pg"><span>' . h($l) . '</span><input type="checkbox" role="switch" name="pg[' . $k . ']" value="1"' . (in_array($k, $pgOff, true) ? '' : ' checked') . ' aria-label="' . h($l) . '"><i class="sw"></i></label>', array_keys(FX_SITE_PAGES), FX_SITE_PAGES))
+    . '<label class="pg"><span>Dates on reviews<small class="muted">Off hides the date on every review</small></span><input type="checkbox" role="switch" name="rv_dates" value="1"' . (fomaxo_setting($pdo, 'review_dates') === '1' ? ' checked' : '') . ' aria-label="Dates on reviews"><i class="sw"></i></label>'
     . '</div><noscript><p class="sbtn"><button class="btn">Save</button></p></noscript></form>'
     . '<form class="card" method="post" data-t="2">' . csrf_field() . '<input type="hidden" name="cod_save" value="1">'
     . '<h2>Cash on delivery</h2>'
